@@ -1,6 +1,7 @@
 package com.regreport.txn.security;
 
 import com.regreport.txn.repository.UserRepository;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 import java.util.List;
