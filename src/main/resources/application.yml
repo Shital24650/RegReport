@@ -33,6 +33,14 @@ app:
     password: ${REGREPORT_ADMIN_PASSWORD:}
 
 logging:
+  file:
+    name: ${REGREPORT_TXN_LOG_FILE:logs/txn-service.json}
+  structured:
+    format:
+      file: logstash
+    json:
+      add:
+        service: ${spring.application.name}
   level:
     root: INFO
     com.regreport.txn: INFO
