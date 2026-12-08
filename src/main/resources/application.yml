@@ -31,6 +31,8 @@ app:
   bootstrap-admin:
     username: ${REGREPORT_ADMIN_USERNAME:}
     password: ${REGREPORT_ADMIN_PASSWORD:}
+  cors:
+    allowed-origins: ${DASHBOARD_ALLOWED_ORIGINS:http://localhost:5173}
 
 logging:
   file:
