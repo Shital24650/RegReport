@@ -50,4 +50,4 @@ GET /api/reports/{jobExecutionId}/summary
 
 - The service reads the same Oracle schema as txn-service; it does not duplicate transaction ingestion.
 - The report endpoint is currently internal and has no authentication configured. Do not expose it publicly until service authentication/authorization is added.
-- Parallel partitioning, retry/skip policies, report export formats, and full integration tests are planned follow-up work. They are not claimed as implemented.
+- Parallel partitioning, retry/skip policies, report export formats, and Oracle-container integration remain follow-up work. The automated H2 integration test exercises the complete report launch, batch read/process/write, and summary API path without requiring an Oracle server.
