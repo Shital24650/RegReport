@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class ReportPipelineIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private ObjectMapper objectMapper;
 
     @BeforeEach
     void clearBusinessTables() {
@@ -53,8 +55,8 @@ class ReportPipelineIntegrationTest {
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andReturn();
 
-        long reportRunId = com.jayway.jsonpath.JsonPath.read(
-                launch.getResponse().getContentAsString(), "$.jobExecutionId");
+        long reportRunId = objectMapper.readTree(launch.getResponse().getContentAsString())
+                .path("jobExecutionId").asLong();
 
         mockMvc.perform(get("/api/reports/{reportRunId}/summary", reportRunId))
                 .andExpect(status().isOk())
