@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, CalendarDays,
+  Activity, ArrowDownRight, ArrowUpRight, BarChart3,
   CheckCircle2, ChevronDown, CircleAlert, Clock3, FileCheck2, FileClock,
   FilePlus2, Filter, LayoutDashboard, LogOut, Menu, RefreshCw, Search,
-  ShieldCheck, WalletCards, X,
+  ShieldCheck, WalletCards,
 } from 'lucide-react'
 
 type Txn = {
