@@ -21,6 +21,14 @@ spring:
       schema-locations: classpath:db/report-schema.sql
 
 logging:
+  file:
+    name: ${REGREPORT_REPORT_LOG_FILE:logs/report-service.json}
+  structured:
+    format:
+      file: logstash
+    json:
+      add:
+        service: ${spring.application.name}
   level:
     root: INFO
     com.regreport.report: INFO
