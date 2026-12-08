@@ -23,7 +23,7 @@ mvn clean verify
 mvn spring-boot:run
 ```
 
-The service listens on port 8081. It initializes Spring Batch metadata and creates the report output table on startup. Use a database user with permission to create the required tables and indexes.
+The service listens on port 8081. Schema creation is deliberately not run on every startup. Before the first run, apply Spring Batch's official Oracle metadata script (`org/springframework/batch/core/schema-oracle.sql` from the resolved `spring-batch-core` dependency) and then apply `src/main/resources/db/report-schema.sql` once to the shared schema. The database user needs permission to create the required tables and indexes. This avoids rerunning non-idempotent Oracle DDL whenever the service restarts.
 
 ## API
 
