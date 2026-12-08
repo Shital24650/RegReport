@@ -195,7 +195,7 @@ function App() {
               {reportError && <div className="alert error"><CircleAlert size={15}/>{reportError}</div>}
               <button className="primary full" disabled={launching}>{launching?'Launching report…':'Generate regulatory report'} <ArrowUpRight size={16}/></button>
             </form>
-            <div className="report-hint"><Clock3 size={16}/><span>Reports run asynchronously through Spring Batch. A successful launch returns an execution ID.</span></div>
+            <div className="report-hint"><Clock3 size={16}/><span>Reports are executed by Spring Batch. The API returns an execution ID and current status.</span></div>
           </article>
         </section>
         <section className="panel report-history">
