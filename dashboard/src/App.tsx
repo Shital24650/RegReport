@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3,
   CheckCircle2, ChevronDown, CircleAlert, Clock3, FileCheck2, FileClock,
@@ -96,7 +96,7 @@ function App() {
     }
   }, [transactions])
 
-  const handleLogin = async (event: React.FormEvent) => {
+  const handleLogin = async (event: FormEvent) => {
     event.preventDefault(); setLoginBusy(true); setLoginError('')
     try {
       const data = await request<{ accessToken: string; role: string }>(`${txnBase}/api/auth/login`, {
