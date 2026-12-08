@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockFilterChain;
+import jakarta.servlet.FilterChain;
 
 class CorrelationIdFilterTest {
     private final CorrelationIdFilter filter = new CorrelationIdFilter();
@@ -22,8 +22,8 @@ class CorrelationIdFilterTest {
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         request.addHeader("X-Correlation-ID", "report-test-123");
-        var chain = new MockFilterChain((req, res) ->
-                assertEquals("report-test-123", MDC.get("correlationId")));
+        FilterChain chain = (req, res) ->
+                assertEquals("report-test-123", MDC.get("correlationId"));
 
         filter.doFilter(request, response, chain);
 
@@ -36,7 +36,7 @@ class CorrelationIdFilterTest {
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
         request.addHeader("X-Correlation-ID", "not a safe id");
-        filter.doFilter(request, response, new MockFilterChain());
+        filter.doFilter(request, response, (req, res) -> { });
 
         assertNotNull(response.getHeader("X-Correlation-ID"));
         assertTrue(response.getHeader("X-Correlation-ID").matches(
