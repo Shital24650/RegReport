@@ -17,6 +17,11 @@ flowchart LR
     BATCH --> META[(Spring Batch Metadata)]
     BATCH --> OUT[(REPORT_TRANSACTION)]
     Analyst[Internal Reporting Client] --> BATCH
+    TXN --> LOGS[(JSON log files)]
+    BATCH --> LOGS
+    LOGS --> LS[Logstash]
+    LS --> ES[(Elasticsearch)]
+    ES --> KB[Kibana]
 ```
 
 ## Build
@@ -32,13 +37,13 @@ Both target Java 21 and Spring Boot 3.5.6. Configure Oracle connection variables
 
 ## Milestones
 
-1. **Transaction ingestion:** implemented and verified by GitHub Actions Java 21 build and unit tests.
-2. **Batch reporting:** initial restartable chunk-oriented job and REST launch/summary endpoints added. CI verification is pending.
-3. **Testing and integration:** expand JUnit/Mockito, Karate/WireMock, Oracle integration coverage and mutation testing.
-4. **Observability:** ELK integration.
+1. **Transaction ingestion:** implemented; Java 21 build and unit tests pass in GitHub Actions.
+2. **Batch reporting:** restartable chunk-oriented job and REST launch/summary endpoints implemented; report-service CI and H2 integration tests pass.
+3. **Testing and integration:** report pipeline integration coverage added. H2 Oracle-compatibility tests are not a substitute for a live Oracle integration test or a txn-service-to-report-service API contract test.
+4. **Observability:** structured JSON file logging and a local ELK stack are being added in the observability milestone.
 5. **Dashboard:** React reporting UI and tests.
-6. **Deployment:** Docker Compose, CI/CD and Kubernetes.
+6. **Deployment:** broader Docker Compose deployment, CI/CD and Kubernetes.
 
 ## Verification discipline
 
-Only GitHub Actions results and tests that actually ran are reported as passing. Parallel partitioning, retry/skip policies, export formats, ELK, dashboard and deployment are not yet claimed as complete.
+Only GitHub Actions results and tests that actually ran are reported as passing. Parallel partitioning, retry/skip policies, export formats, a live Oracle integration run, dashboard and production deployment are not yet claimed as complete.
