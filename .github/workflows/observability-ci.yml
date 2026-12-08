@@ -1,0 +1,28 @@
+name: RegReport observability config CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-config:
+    name: Validate local ELK Compose configuration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose model
+        run: docker compose -f observability/docker-compose.yml config --quiet
+
+      - name: Check Logstash pipeline file exists
+        run: test -s observability/logstash/pipeline/regreport.conf
