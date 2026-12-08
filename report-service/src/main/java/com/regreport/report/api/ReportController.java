@@ -78,7 +78,7 @@ public class ReportController {
     }
 
     public record ReportLaunchRequest(
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{1,80}") String requestId,
+            @NotBlank @Pattern(regexp = "^$|[A-Za-z0-9._-]{1,80}") String requestId,
             @NotBlank @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String fromDate,
             @NotBlank @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String toDate) {}
 
