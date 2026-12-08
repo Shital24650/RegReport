@@ -1,68 +1,44 @@
-# RegReport — Transaction Service
+# RegReport — Banking Transaction and Regulatory Reporting Platform
 
-A Java 21 / Spring Boot transaction ingestion API that forms the first service in a banking-domain regulatory reporting platform.
+RegReport is a Java 21 banking backend project built in staged milestones.
 
-> **Current scope:** Step 1 only. The reporting batch service, dashboard, ELK stack and Kubernetes deployment are intentionally not included yet.
+## Services
+
+- **txn-service** (port 8080): secure transaction ingestion API using Spring Boot, Spring Security/JWT, Spring Data JPA, Oracle and Flyway.
+- **report-service** (port 8081): separate Spring Batch service that reads accepted transactions from the shared Oracle schema and writes restartable report output in chunks of 500.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Client[API Client] -->|JWT Bearer Token| API[Spring MVC Controllers]
-    API --> SEC[Spring Security + JWT Filter]
-    SEC --> SVC[Transaction Service]
-    SVC --> REPO[Spring Data JPA]
-    REPO --> DB[(Oracle Database)]
-    AUTH[Authentication Service] --> USERS[(APP_USER)]
-    AUTH --> JWT[Signed JWT]
+    Client[API Client] --> TXN[txn-service :8080]
+    TXN --> DB[(Shared Oracle Database)]
+    DB --> BATCH[report-service :8081]
+    BATCH --> META[(Spring Batch Metadata)]
+    BATCH --> OUT[(REPORT_TRANSACTION)]
+    Analyst[Internal Reporting Client] --> BATCH
 ```
 
-## Technology
+## Build
 
-- Java 21; Spring Boot 3.5.x
-- Spring MVC, Spring Security, Jakarta Validation
-- Spring Data JPA / Hibernate; Oracle Database Free / XE; Flyway
-- JUnit 5, Mockito, Spring Security Test
+Each service is an independent Maven project and is built separately:
 
-## Design choices
+```bash
+mvn -f pom.xml clean verify
+mvn -f report-service/pom.xml clean verify
+```
 
-- Monetary values use `BigDecimal`, never floating-point types.
-- API request/response records are separate from JPA entities.
-- JWT authentication is stateless; passwords use BCrypt.
-- ADMIN can write; ADMIN and ANALYST can read.
-- A database unique constraint protects transaction references against concurrent duplicates.
-- Flyway owns schema changes; Hibernate uses `ddl-auto=validate`.
-- Database credentials and JWT secrets are environment-provided.
-- Bootstrap administrator creation is opt-in and requires both username and a 14+ character password.
+Both target Java 21 and Spring Boot 3.5.6. Configure Oracle connection variables before running either service. See each service README for detailed setup.
 
-## Run locally
+## Milestones
 
-Requirements: Java 21, Maven 3.9+, Docker.
+1. **Transaction ingestion:** implemented and verified by GitHub Actions Java 21 build and unit tests.
+2. **Batch reporting:** initial restartable chunk-oriented job and REST launch/summary endpoints added. CI verification is pending.
+3. **Testing and integration:** expand JUnit/Mockito, Karate/WireMock, Oracle integration coverage and mutation testing.
+4. **Observability:** ELK integration.
+5. **Dashboard:** React reporting UI and tests.
+6. **Deployment:** Docker Compose, CI/CD and Kubernetes.
 
-1. Start Oracle Database Free / XE, create a schema named `REGREPORT`, and grant it session/table/sequence privileges.
-2. Copy `.env.example` to `.env`, then export the values into your shell. Spring does not automatically load `.env`.
-3. Generate a JWT secret with `openssl rand -base64 32` and set `JWT_SECRET_BASE64`.
-4. Run `mvn clean verify`, then `mvn spring-boot:run`.
+## Verification discipline
 
-The first run applies the Flyway migration. The optional bootstrap admin is created only when both bootstrap environment variables are supplied.
-
-## API
-
-All transaction endpoints require `Authorization: Bearer <token>`.
-
-| Method | Endpoint | Access |
-|---|---|---|
-| POST | `/api/auth/login` | Public |
-| POST | `/api/transactions` | ADMIN |
-| GET | `/api/transactions` | ADMIN, ANALYST |
-| GET | `/api/transactions/{id}` | ADMIN, ANALYST |
-| PUT | `/api/transactions/{id}` | ADMIN |
-| DELETE | `/api/transactions/{id}` | ADMIN |
-
-## Verification
-
-Unit tests are included but have **not yet been executed** in this environment. Oracle integration tests using Testcontainers still need to be added and run. Do not claim a passing build until `mvn clean verify` succeeds against a configured environment.
-
-## Next milestone
-
-After Step 1 is built and verified against Oracle, implement `report-service` with Spring Batch restartability, chunk processing, retry/skip policies and measurable parallel execution.
+Only GitHub Actions results and tests that actually ran are reported as passing. Parallel partitioning, retry/skip policies, export formats, ELK, dashboard and deployment are not yet claimed as complete.
