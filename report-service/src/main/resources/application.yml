@@ -32,3 +32,7 @@ logging:
   level:
     root: INFO
     com.regreport.report: INFO
+
+app:
+  cors:
+    allowed-origins: ${DASHBOARD_ALLOWED_ORIGINS:http://localhost:5173}
