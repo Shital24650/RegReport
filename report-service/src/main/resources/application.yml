@@ -14,10 +14,10 @@ spring:
     job:
       enabled: false
     jdbc:
-      initialize-schema: always
+      initialize-schema: never
   sql:
     init:
-      mode: always
+      mode: never
       schema-locations: classpath:db/report-schema.sql
 
 logging:
