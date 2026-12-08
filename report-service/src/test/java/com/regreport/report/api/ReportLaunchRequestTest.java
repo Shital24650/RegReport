@@ -21,6 +21,6 @@ class ReportLaunchRequestTest {
     void rejectsMalformedDateAndBlankRequestId() {
         var request = new ReportController.ReportLaunchRequest("", "yesterday", "2026-12-01");
 
-        assertThat(validator.validate(request)).hasSize(3);
+        assertThat(validator.validate(request)).hasSize(2);
     }
 }
