@@ -1,0 +1,26 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: report-service
+  datasource:
+    url: jdbc:oracle:thin:@//${DB_HOST:localhost}:${DB_PORT:1521}/${DB_SERVICE:FREEPDB1}
+    username: ${DB_USERNAME:REGREPORT}
+    password: ${DB_PASSWORD:change-me}
+    driver-class-name: oracle.jdbc.OracleDriver
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/report-schema.sql
+
+logging:
+  level:
+    root: INFO
+    com.regreport.report: INFO
