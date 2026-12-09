@@ -54,7 +54,9 @@ jobs:
           fi
 
       - name: Copy SQL scripts into Oracle container
-        run: docker cp oracle/phase-17/. phase17-oracle:/tmp/phase17/
+        run: |
+          docker exec phase17-oracle mkdir -p /tmp/phase17
+          docker cp oracle/phase-17/. phase17-oracle:/tmp/phase17/
 
       - name: Run schema setup and synthetic seed
         shell: bash
