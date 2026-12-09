@@ -33,3 +33,10 @@ jobs:
             -e PERF_PASSWORD=ci-validation \
             -v "${{ github.workspace }}/performance:/scripts:ro" \
             grafana/k6:0.54.0 inspect /scripts/k6/transactions.js
+          docker run --rm \
+            -e BASE_URL=https://validation.invalid \
+            -e PERF_USERNAME=ci-validation \
+            -e PERF_PASSWORD=ci-validation \
+            -e PROFILE=ramp \
+            -v "${{ github.workspace }}/performance:/scripts:ro" \
+            grafana/k6:0.54.0 inspect /scripts/k6/phase-25-profiles.js
