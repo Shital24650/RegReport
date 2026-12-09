@@ -74,7 +74,6 @@ function authenticate() {
     'login includes access token': (r) => Boolean(r.json('accessToken')),
   });
   if (!ok) {
-    failedChecks.add(1);
     throw new Error(`Authentication failed (HTTP ${response.status})`);
   }
   return response.json('accessToken');
