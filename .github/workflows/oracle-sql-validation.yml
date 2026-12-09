@@ -1,0 +1,104 @@
+name: Oracle SQL validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "oracle/phase-17/**"
+      - ".github/workflows/oracle-sql-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oracle-sql:
+    name: Execute advanced SQL on Oracle Database Free
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Generate disposable database password
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_PASSWORD="$(openssl rand -hex 24)A9!"
+          echo "::add-mask::$DB_PASSWORD"
+          echo "DB_PASSWORD=$DB_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Start Oracle Database Free
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name phase17-oracle --shm-size=1g \
+            -p 1521:1521 \
+            -e ORACLE_PASSWORD="$DB_PASSWORD" \
+            -e APP_USER=REGREPORT \
+            -e APP_USER_PASSWORD="$DB_PASSWORD" \
+            gvenzl/oracle-free:23-slim-faststart
+          ready=false
+          for attempt in $(seq 1 90); do
+            if docker exec phase17-oracle healthcheck.sh >/dev/null 2>&1; then
+              ready=true
+              echo "Oracle Database Free is healthy."
+              break
+            fi
+            sleep 10
+          done
+          if [ "$ready" != true ]; then
+            docker logs --tail 200 phase17-oracle
+            echo "Oracle did not become healthy within 15 minutes." >&2
+            exit 1
+          fi
+
+      - name: Copy SQL scripts into Oracle container
+        run: docker cp oracle/phase-17/. phase17-oracle:/tmp/phase17/
+
+      - name: Run schema setup and synthetic seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p oracle-results
+          docker exec phase17-oracle bash -lc "sqlplus -L -s 'REGREPORT/$DB_PASSWORD@//localhost:1521/FREEPDB1' @/tmp/phase17/01_schema_and_seed.sql" 2>&1 | tee oracle-results/setup.log
+
+      - name: Execute Oracle SQL assertions and capture execution plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec phase17-oracle bash -lc "sqlplus -L -s 'REGREPORT/$DB_PASSWORD@//localhost:1521/FREEPDB1' @/tmp/phase17/02_assertions.sql" 2>&1 | tee oracle-results/assertions-and-plan.log
+          grep -q "PHASE 17 ORACLE SQL ASSERTIONS COMPLETED" oracle-results/assertions-and-plan.log
+          grep -q "EXPLAIN PLAN" oracle-results/assertions-and-plan.log
+
+      - name: Publish verification summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Phase 17 — Oracle SQL validation"
+            echo
+            echo "- Database: Oracle Database Free 23 (ephemeral container)"
+            echo "- Data: synthetic banking records only"
+            echo "- SQL execution: SQL*Plus"
+            echo "- Evidence: setup log, PL/SQL assertions, and EXPLAIN PLAN output"
+            echo
+            if [ -f oracle-results/assertions-and-plan.log ] && grep -q "PHASE 17 ORACLE SQL ASSERTIONS COMPLETED" oracle-results/assertions-and-plan.log; then
+              echo "**Result: Oracle SQL assertions completed.**"
+            else
+              echo "**Result: incomplete or failed — inspect the workflow log.**"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Oracle execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-17-oracle-sql-evidence
+          path: oracle-results/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Stop disposable Oracle container
+        if: always()
+        run: docker rm -f phase17-oracle || true
