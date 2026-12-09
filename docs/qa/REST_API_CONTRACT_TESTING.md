@@ -14,7 +14,7 @@ This suite exercises the HTTP contract of `TransactionController` with Spring MV
 | `PUT /api/transactions/{id}` | Successful representation and request validation |
 | `DELETE /api/transactions/{id}` | 204 response with empty body |
 
-The suite uses synthetic payloads and mocks service behavior. Validation failures assert that the service is not called.
+The suite uses synthetic payloads and mocks service behavior. Validation failures assert that the service is not called. Invalid enum values in query parameters are mapped to HTTP 400 by the global exception handler and asserted with the standard API error envelope.
 
 ## What this proves
 
@@ -27,4 +27,4 @@ A passing suite demonstrates the tested controller-level HTTP contract, Bean Val
 - No live server, deployed environment, external client, or production data is used.
 - This is not a substitute for a full `@SpringBootTest`/Testcontainers API integration suite or consumer-driven contract testing.
 
-All test data is synthetic. No production endpoint behavior or security policy is changed by this test-only change.
+All test data is synthetic. This phase includes one narrowly scoped production error-handling correction: invalid request parameter types now return HTTP 400 rather than falling through to the generic HTTP 500 handler. No endpoint contract or security policy is otherwise changed.
