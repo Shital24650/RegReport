@@ -10,6 +10,8 @@ Before implementation, create or identify an issue describing the problem or fea
 - Relevant component (txn-service, report-service, dashboard, database, or CI).
 - Risks and dependencies where applicable.
 
+For defects, use the [Defect management workflow](docs/qa/DEFECT_MANAGEMENT.md) and the GitHub bug-report template. Record evidence and severity/priority rationale; never include secrets or real customer/banking data.
+
 For small documentation-only corrections, a focused pull request may be sufficient.
 
 ## 2. Create a focused branch
