@@ -51,7 +51,8 @@ class ApiSecurityContractTest {
     void adminCanReadTransactions() throws Exception {
         authenticateAs("ADMIN");
 
-        mvc.perform(get("/api/transactions"))
+        mvc.perform(get("/api/transactions")
+                        .header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk());
 
         verify(transactionService).search(isNull(), isNull(), any());
@@ -132,7 +133,7 @@ class ApiSecurityContractTest {
                         .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
-                .andExpect(header().string("Access-Control-Allow-Credentials", "false"));
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     }
 
     @Test
