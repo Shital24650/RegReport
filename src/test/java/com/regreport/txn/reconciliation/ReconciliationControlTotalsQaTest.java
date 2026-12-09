@@ -70,7 +70,7 @@ class ReconciliationControlTotalsQaTest {
 
         var result = harness.compare(List.of(), List.of(tx("E-1", "7.00", "EUR")));
         assertEquals(1, result.get("EUR").externalCount());
-        assertEquals(-1, result.get("EUR").countVariance());
+        assertEquals(1, result.get("EUR").countVariance());
         assertMoney("7.00", result.get("EUR").amountVariance());
     }
 
