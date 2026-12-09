@@ -139,7 +139,10 @@ class TransactionControllerApiContractTest {
     @Test
     void searchRejectsUnknownStatusAsBadRequest() throws Exception {
         mvc.perform(get("/api/transactions").param("status", "PENDING"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid value for parameter 'status'"))
+                .andExpect(jsonPath("$.fieldErrors.status").exists());
         verifyNoInteractions(service);
     }
 
