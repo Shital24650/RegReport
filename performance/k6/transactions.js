@@ -11,8 +11,6 @@ const thinkTime = Number(__ENV.THINK_TIME_SECONDS || 1);
 const enableWrites = (__ENV.ENABLE_WRITES || 'false').toLowerCase() === 'true';
 const accountReference = __ENV.ACCOUNT_REFERENCE || 'PERF-SYNTHETIC-ACCOUNT';
 
-if (!baseUrl) throw new Error('BASE_URL is required, for example http://localhost:8080');
-if (!username || !password) throw new Error('PERF_USERNAME and PERF_PASSWORD are required');
 if (!Number.isInteger(vus) || vus < 1) throw new Error('VUS must be a positive integer');
 if (!Number.isFinite(thinkTime) || thinkTime < 0) throw new Error('THINK_TIME_SECONDS must be zero or greater');
 
@@ -50,6 +48,11 @@ export const options = {
 };
 
 export function setup() {
+  // Validate runtime configuration here so k6 inspect can load the script
+  // in CI without needing credentials or contacting an application.
+  if (!baseUrl) throw new Error('BASE_URL is required, for example http://localhost:8080');
+  if (!username || !password) throw new Error('PERF_USERNAME and PERF_PASSWORD are required');
+
   const response = http.post(
     `${baseUrl}/api/auth/login`,
     JSON.stringify({ username, password }),
