@@ -98,12 +98,26 @@ class TransactionControllerApiContractTest {
     }
 
     @Test
-    void createRejectsUnknownEnumAndMalformedTimestamp() throws Exception {
+    void createRejectsUnknownTransactionType() throws Exception {
         mvc.perform(post("/api/transactions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"transactionReference":"TX-BAD","accountReference":"ACC-1",
                                  "amount":1.00,"currency":"INR","transactionType":"TRANSFER",
+                                 "transactionTimestamp":"2026-12-01T10:15:30Z"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Request body is missing or malformed"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void createRejectsMalformedTimestampWithValidTransactionType() throws Exception {
+        mvc.perform(post("/api/transactions")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"transactionReference":"TX-BAD","accountReference":"ACC-1",
+                                 "amount":1.00,"currency":"INR","transactionType":"DEBIT",
                                  "transactionTimestamp":"not-a-timestamp"}
                                 """))
                 .andExpect(status().isBadRequest())
