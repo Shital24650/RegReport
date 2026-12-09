@@ -23,7 +23,7 @@ The SQL tests run as part of the transaction-service Maven test suite. They do n
 | WHERE / date range | Status plus `>= from` and `< to` | Only matching accepted rows inside the half-open interval |
 | HAVING | Grouped staging references with COUNT(*) > 1 | Only duplicate import references are returned |
 | Data integrity query | LEFT JOIN plus IS NULL | Transactions with unknown account references are detected |
-| Parameterized SQL | JdbcTemplate placeholders | User values are bound as data, not concatenated into SQL |
+| Parameterized SQL | JdbcTemplate placeholders | User values are bound as data, not concatenated into SQL |\n| Unique constraint | Duplicate transaction reference insert | Database rejects a duplicate reference |\n| CHECK constraints | Amount, transaction type and status boundary inserts | Invalid values are rejected by the database |\n| NOT NULL | Null amount insert | Required amount cannot be omitted |\n| DECIMAL(19,4) | Maximum supported amount round-trip | Exact precision is retained with BigDecimal; overflow is rejected |\n| Staging-to-core integrity | Duplicate staged rows promoted to core table | Staging may hold duplicates; core uniqueness prevents duplicate promotion |
 
 ## Synthetic fixture
 
@@ -34,7 +34,7 @@ The fixture creates three known accounts and five transactions:
 - TX-005 deliberately references ACC-MISSING to validate an orphan-reference query.
 - Duplicate detection is tested against STAGED_TRANSACTION, a pre-promotion import table that intentionally permits repeated references. The production BANK_TRANSACTION schema has a unique transaction-reference constraint.
 
-All monetary assertions use BigDecimal comparison to avoid floating-point rounding.
+All monetary assertions use BigDecimal comparison to avoid floating-point rounding.\n\n## Database constraint and numeric-boundary coverage\n\n`TransactionSqlConstraintQaTest` verifies the reduced H2 fixture enforces the same key transaction constraints declared by the Oracle migration: unique transaction reference, positive amount, allowed transaction type/status values, required amount, and `DECIMAL(19,4)` maximum precision. It also demonstrates that duplicate references can be retained in the import staging table for detection but cannot both be inserted into the core transaction table.\n\nThe maximum `DECIMAL(19,4)` value tested is `999999999999999.9999`. An overflow beyond 15 integer digits is expected to fail. These are database-level tests against H2, not a live Oracle run.
 
 ## Query examples
 
@@ -91,7 +91,7 @@ SELECT t.TRANSACTION_REFERENCE
 
 ## Compatibility and limitations
 
-- The application schema and Flyway migration target Oracle. These tests use H2 for fast, deterministic SQL QA in CI.
+- The application schema and Flyway migration target Oracle. These tests use a reduced H2 schema that mirrors the relevant transaction constraints for fast, deterministic SQL QA in CI; it does not reproduce Oracle-specific types, sequences, or every production column.
 - The queries in this test suite use broadly portable SQL constructs, but passing on H2 is not proof of Oracle execution. Oracle-specific behavior, execution plans, indexes, locking, and optimizer choices require a separately configured Oracle integration run.
 - No query latency, throughput, production data quality, or production database behavior is claimed.
 - This is transaction-data SQL QA, not a ledger, balance engine, settlement process, or complete banking reconciliation implementation.
