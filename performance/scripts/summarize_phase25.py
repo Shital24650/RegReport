@@ -9,7 +9,7 @@ rows = []
 for label, key in profiles:
     path = root / f"phase25-{key}-summary.json"
     if not path.exists():
-        rows.append(f"| {label} | unavailable | — | — | — | — |")
+        rows.append(f"| {label} | unavailable | — | — | — | — | — |")
         continue
     metrics = json.loads(path.read_text(encoding="utf-8")).get("metrics", {})
     latency = metrics.get("phase25_search_latency", {}).get("values", {})
@@ -20,12 +20,12 @@ for label, key in profiles:
     rows.append("| " + " | ".join([label, str(int(requests.get("count", 0))), fmt(requests.get("rate"), " req/s"), fmt(latency.get("med"), " ms"), fmt(latency.get("p(95)"), " ms"), fmt(latency.get("p(99)"), " ms"), fmt(failed.get("rate", 0) * 100, "%")]) + " |")
 codes = root / "phase25-exit-codes.txt"
 status = codes.read_text(encoding="utf-8").strip() if codes.exists() else "not available"
-report = '''# Phase 25 advanced k6 measurements
+report = """# Phase 25 advanced k6 measurements
 
 Measured endpoint: GET /api/transactions on the disposable RegReport service backed by ephemeral Oracle Free.
 All records are synthetic; no writes occur during measured profiles.
 
 | Profile | Requests | Throughput | Median | p95 | p99 | Failed requests |
 |---|---:|---:|---:|---:|---:|---:|
-''' + '\\n'.join(rows) + '\\n\\n' + '## Profile exit codes\\n\\n```text\\n' + status + '\\n```\\n\\n' + 'These are measurements from one ephemeral GitHub-hosted runner/database. CI thresholds are regression guardrails, not an SLA or production capacity claim. Compare only runs with equivalent infrastructure and workload.\\n'
+""" + chr(10).join(rows) + chr(10) * 2 + "## Profile exit codes" + chr(10) * 2 + "```text" + chr(10) + status + chr(10) + "```" + chr(10) * 2 + "These are measurements from one ephemeral GitHub-hosted runner/database. CI thresholds are regression guardrails, not an SLA or production capacity claim. Compare only runs with equivalent infrastructure and workload." + chr(10)
 (root / "phase25-benchmark.md").write_text(report, encoding="utf-8")
