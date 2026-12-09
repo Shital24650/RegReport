@@ -50,3 +50,11 @@ Both target Java 21 and Spring Boot 3.5.6. Configure Oracle connection variables
 ## Verification discipline
 
 Only GitHub Actions results and tests that actually ran are reported as passing. Parallel partitioning, retry/skip policies, export formats, a live Oracle integration run, live Oracle integration, durable report history, authenticated report-service endpoints and production deployment are not yet claimed as complete.
+
+
+## QA evidence
+
+- REST API controller contracts: `docs/qa/REST_API_CONTRACT_TESTING.md` (standalone MockMvc; service mocked).
+- REST API security contracts: `docs/qa/API_SECURITY_CONTRACT_TESTING.md` (configured Spring Security filter chain, role access and CORS test slice).
+- Banking transaction, SQL, reconciliation, defect-management and performance-test scope is documented under `docs/qa/`.
+- Security test evidence is limited to the scenarios and test doubles described in the security QA document; it is not a penetration test or live deployment verification.
