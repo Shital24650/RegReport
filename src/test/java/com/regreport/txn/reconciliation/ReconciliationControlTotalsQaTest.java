@@ -132,7 +132,7 @@ class ReconciliationControlTotalsQaTest {
                         externalRows.size() - internalRows.size(),
                         externalTotal.subtract(internalTotal)));
             }
-            return Map.copyOf(result);
+            return java.util.Collections.unmodifiableMap(result);
         }
 
         private static Map<String, List<Row>> byCurrency(List<Row> rows) {
