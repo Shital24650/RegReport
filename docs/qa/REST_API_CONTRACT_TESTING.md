@@ -8,8 +8,8 @@ This suite exercises the HTTP contract of `TransactionController` with Spring MV
 
 | Endpoint | Scenarios |
 |---|---|
-| `POST /api/transactions` | 201 response, JSON representation, blank references, invalid currency, non-positive amount, invalid enum/timestamp, malformed JSON |
-| `GET /api/transactions` | Filters, status enum parsing, page/size/sort binding, page response shape |
+| `POST /api/transactions` | 201 response, JSON representation, blank references, invalid currency, non-positive amount, unknown transaction type, malformed timestamp with a valid transaction type, malformed JSON |
+| `GET /api/transactions` | Filters, status enum parsing (including invalid status), page/size/sort binding, page response shape |
 | `GET /api/transactions/{id}` | Standardized 404 error envelope |
 | `PUT /api/transactions/{id}` | Successful representation and request validation |
 | `DELETE /api/transactions/{id}` | 204 response with empty body |
