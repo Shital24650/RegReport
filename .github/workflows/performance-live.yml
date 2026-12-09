@@ -157,7 +157,7 @@ jobs:
             -e P95_LIMIT_MS=5000 -e P99_LIMIT_MS=10000 \
             -v "$GITHUB_WORKSPACE/performance:/scripts:ro" \
             -v "$GITHUB_WORKSPACE/performance-results:/results" \
-            grafana/k6:0.54.0 run --summary-export=/results/baseline-summary.json \
+            grafana/k6:0.54.0 run --summary-trend-stats=avg,min,med,max,p(90),p(95),p(99) --summary-export=/results/baseline-summary.json \
             /scripts/k6/transactions.js
           baseline_exit=$?
 
@@ -169,7 +169,7 @@ jobs:
             -e P95_LIMIT_MS=5000 -e P99_LIMIT_MS=10000 \
             -v "$GITHUB_WORKSPACE/performance:/scripts:ro" \
             -v "$GITHUB_WORKSPACE/performance-results:/results" \
-            grafana/k6:0.54.0 run --summary-export=/results/five-vu-summary.json \
+            grafana/k6:0.54.0 run --summary-trend-stats=avg,min,med,max,p(90),p(95),p(99) --summary-export=/results/five-vu-summary.json \
             /scripts/k6/transactions.js
           five_vu_exit=$?
           printf 'baseline=%s\nfive_vu=%s\n' "$baseline_exit" "$five_vu_exit" > performance-results/exit-codes.txt
