@@ -23,6 +23,7 @@ This folder contains a k6 workload for the existing transaction API. It is an op
 - k6 0.54.0 or compatible.
 - RegReport txn-service running at the target URL with a working test database and a seeded test user.
 - Environment variables: `BASE_URL`, `PERF_USERNAME`, `PERF_PASSWORD`.
+- `TOKEN_REFRESH_INTERVAL_SECONDS` defaults to 600 seconds (10 minutes). Keep it shorter than the target environment's JWT lifetime; the repository default JWT lifetime is 900 seconds (15 minutes).
 
 ## Run a low-impact search baseline
 
@@ -88,7 +89,7 @@ k6 reports request count/rate, request duration (including p50/p90/p95/p99), fai
 
 These are initial test thresholds, not measured RegReport SLAs or proven capacity targets. Override them with `P95_LIMIT_MS` and `P99_LIMIT_MS` after agreeing service objectives. A threshold failure is a signal to investigate, not proof of a specific root cause.
 
-Record each real run with the commit SHA, environment/instance sizing, database type and size, test-data volume, VUs, duration, warm-up, thresholds, k6 version, and raw summary. Separate login/setup time from the measured scenario where interpreting results. Do not publish fabricated numbers.
+Record each real run with the commit SHA, environment/instance sizing, database type and size, test-data volume, VUs, duration, warm-up, thresholds, k6 version, and raw summary. Login requests are tagged separately as `POST /api/auth/login`; include or exclude that tag deliberately when interpreting scenario latency. Each virtual user refreshes its JWT on the configured interval (default 10 minutes) so long runs do not keep using the initial 15-minute token. Do not publish fabricated numbers.
 
 ## Interpretation checklist
 
