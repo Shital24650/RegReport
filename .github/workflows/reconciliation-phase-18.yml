@@ -1,0 +1,55 @@
+name: Practical reconciliation QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "reconciliation/phase-18/**"
+      - ".github/workflows/reconciliation-phase-18.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconciliation:
+    name: Synthetic banking reconciliation tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run reconciliation unit tests
+        run: python -m unittest discover -s reconciliation/phase-18 -p 'test_*.py' -v
+      - name: Generate reconciliation reports
+        run: python reconciliation/phase-18/reconcile.py
+      - name: Validate report outputs
+        run: |
+          python - <<'PY'
+          import csv
+          from pathlib import Path
+          output = Path("reconciliation/phase-18/output")
+          expected = {
+              "reconciliation_results.csv": "status",
+              "exception_report.csv": "aging_bucket",
+              "currency_control_totals.csv": "adjusted_variance_bank_minus_ledger",
+          }
+          for filename, required_column in expected.items():
+              path = output / filename
+              assert path.is_file(), f"missing {path}"
+              with path.open(newline="", encoding="utf-8") as handle:
+                  reader = csv.DictReader(handle)
+                  assert required_column in (reader.fieldnames or []), f"{filename}: missing {required_column}"
+                  rows = list(reader)
+              print(f"PASS: {filename}: {len(rows)} rows")
+          PY
+      - name: Upload reconciliation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-18-reconciliation-evidence
+          path: reconciliation/phase-18/output/
+          if-no-files-found: error
+          retention-days: 90
