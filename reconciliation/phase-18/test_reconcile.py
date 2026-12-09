@@ -64,7 +64,8 @@ class Phase18ReconciliationTests(unittest.TestCase):
         self.assertIn("INR", controls)
         self.assertIn("EUR", controls)
         self.assertEqual(controls["EUR"]["bank_settlement_total"], "300.00")
-        self.assertIn("USD", controls)  # ledger-only USD still creates a USD control row\n        self.assertEqual(controls["USD"]["bank_settlement_total"], "0")
+        self.assertIn("USD", controls)  # ledger-only USD still creates a USD control row
+        self.assertEqual(controls["USD"]["bank_settlement_total"], "0")
 
     def test_control_total_includes_fee_adjustment_separately(self):
         inr = next(row for row in self.controls if row["currency"] == "INR")
