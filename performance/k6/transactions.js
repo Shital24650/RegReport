@@ -128,7 +128,7 @@ export function createTransaction(data) {
   const response = http.post(
     `${baseUrl}/api/transactions`,
     JSON.stringify(payload),
-    { ...authParams(data.token), tags: { name: 'POST /api/transactions' } },
+    { ...authParams(tokenForVu(data)), tags: { name: 'POST /api/transactions' } },
   );
   const ok = check(response, {
     'transaction create returns HTTP 201': (r) => r.status === 201,
