@@ -10,6 +10,11 @@ const vus = Number(__ENV.VUS || 5);
 const thinkTime = Number(__ENV.THINK_TIME_SECONDS || 1);
 const enableWrites = (__ENV.ENABLE_WRITES || 'false').toLowerCase() === 'true';
 const accountReference = __ENV.ACCOUNT_REFERENCE || 'PERF-SYNTHETIC-ACCOUNT';
+const tokenRefreshSeconds = Number(__ENV.TOKEN_REFRESH_INTERVAL_SECONDS || 600);
+
+// k6 runs each VU in its own JS runtime, so this cache is per virtual user.
+let vuToken;
+let vuTokenExpiresAt = 0;
 
 if (!Number.isInteger(vus) || vus < 1) throw new Error('VUS must be a positive integer');
 if (!Number.isFinite(thinkTime) || thinkTime < 0) throw new Error('THINK_TIME_SECONDS must be zero or greater');
@@ -52,7 +57,14 @@ export function setup() {
   // in CI without needing credentials or contacting an application.
   if (!baseUrl) throw new Error('BASE_URL is required, for example http://localhost:8080');
   if (!username || !password) throw new Error('PERF_USERNAME and PERF_PASSWORD are required');
+  if (!Number.isFinite(tokenRefreshSeconds) || tokenRefreshSeconds <= 0) {
+    throw new Error('TOKEN_REFRESH_INTERVAL_SECONDS must be a positive number');
+  }
 
+  return { token: authenticate() };
+}
+
+function authenticate() {
   const response = http.post(
     `${baseUrl}/api/auth/login`,
     JSON.stringify({ username, password }),
@@ -64,9 +76,18 @@ export function setup() {
     'login returns an access token': (r) => Boolean(r.json('accessToken')),
   });
   if (!valid) {
+    failedChecks.add(1);
     throw new Error(`Login failed (HTTP ${response.status}); verify credentials and target environment.`);
   }
-  return { token: response.json('accessToken') };
+  return response.json('accessToken');
+}
+
+function tokenForVu(setupData) {
+  if (!vuToken || Date.now() >= vuTokenExpiresAt) {
+    vuToken = vuToken ? authenticate() : setupData.token;
+    vuTokenExpiresAt = Date.now() + tokenRefreshSeconds * 1000;
+  }
+  return vuToken;
 }
 
 function authParams(token) {
@@ -82,7 +103,7 @@ function authParams(token) {
 export function searchTransactions(data) {
   const response = http.get(
     `${baseUrl}/api/transactions?page=0&size=20&sort=transactionTimestamp,desc`,
-    { ...authParams(data.token), tags: { name: 'GET /api/transactions' } },
+    { ...authParams(tokenForVu(data)), tags: { name: 'GET /api/transactions' } },
   );
   const ok = check(response, {
     'transaction search returns HTTP 200': (r) => r.status === 200,
