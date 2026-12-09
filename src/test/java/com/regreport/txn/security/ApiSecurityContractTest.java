@@ -62,7 +62,8 @@ class ApiSecurityContractTest {
     void analystCanReadTransactions() throws Exception {
         authenticateAs("ANALYST");
 
-        mvc.perform(get("/api/transactions"))
+        mvc.perform(get("/api/transactions")
+                        .header("Authorization", "Bearer " + TOKEN))
                 .andExpect(status().isOk());
 
         verify(transactionService).search(isNull(), isNull(), any());
