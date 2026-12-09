@@ -100,6 +100,17 @@ Record each real run with the commit SHA, environment/instance sizing, database 
 - Repeat runs under the same environment before comparing changes.
 - Treat local laptop/container results as local measurements, not production capacity claims.
 
-## Current verification boundary
+## Live CI benchmark
 
-The script and instructions are committed as a test harness. No live k6 benchmark, throughput result, latency result, or Oracle capacity claim is made by this documentation.
+The `.github/workflows/performance-live.yml` workflow runs the existing script against the real Spring Boot transaction service backed by a disposable Oracle Free database. It creates a temporary ADMIN account at runtime, seeds 200 synthetic transactions through the API, and runs two read-only search profiles:
+
+1. Baseline: 1 virtual user for 20 seconds.
+2. Concurrency check: 5 virtual users for 30 seconds.
+
+Measured load sends GET search requests only. The seed step uses POST before the measurement; write traffic is disabled during both k6 profiles. The workflow exports raw k6 summary JSON plus `benchmark.md` as the `regreport-k6-live-benchmark` artifact. No credentials or database contents are uploaded.
+
+The CI guardrails are deliberately broad (request failure rate below 1%, p95 below 5 seconds, p99 below 10 seconds, and no failed checks) to detect functional regressions without treating a shared hosted runner as a production benchmark.
+
+## Verification boundary
+
+A successful workflow run proves that the real API was exercised and measurements were captured in that particular ephemeral runner/database environment. It does not establish production throughput, an SLA, Oracle capacity, or a repeatable performance baseline for differently sized infrastructure. Record the run artifact and repeat under controlled, comparable infrastructure before making capacity claims.
