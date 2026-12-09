@@ -1,0 +1,35 @@
+name: Performance test assets CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "performance/**"
+      - ".github/workflows/performance-test-ci.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "performance/**"
+      - ".github/workflows/performance-test-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-k6:
+    name: Validate k6 script syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Inspect k6 workload without sending requests
+        run: |
+          docker run --rm \
+            -e BASE_URL=https://validation.invalid \
+            -e PERF_USERNAME=ci-validation \
+            -e PERF_PASSWORD=ci-validation \
+            -v "${{ github.workspace }}/performance:/scripts:ro" \
+            grafana/k6:0.54.0 inspect /scripts/k6/transactions.js
