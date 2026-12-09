@@ -1,0 +1,215 @@
+name: Live k6 performance benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "performance/**"
+      - ".github/workflows/performance-live.yml"
+      - "pom.xml"
+      - "src/**"
+  push:
+    branches: [main]
+    paths:
+      - "performance/**"
+      - ".github/workflows/performance-live.yml"
+      - "pom.xml"
+      - "src/**"
+
+permissions:
+  contents: read
+
+jobs:
+  live-benchmark:
+    name: Benchmark RegReport against ephemeral Oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build transaction service
+        run: mvn -B -DskipTests package
+
+      - name: Create disposable database and runtime credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_PASSWORD="$(openssl rand -hex 24)"
+          ADMIN_PASSWORD="$(openssl rand -hex 24)A!"
+          JWT_SECRET_BASE64="$(openssl rand -base64 48 | tr -d '\n')"
+          echo "::add-mask::$DB_PASSWORD"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          echo "::add-mask::$JWT_SECRET_BASE64"
+          {
+            echo "DB_PASSWORD=$DB_PASSWORD"
+            echo "ADMIN_PASSWORD=$ADMIN_PASSWORD"
+            echo "JWT_SECRET_BASE64=$JWT_SECRET_BASE64"
+          } >> "$GITHUB_ENV"
+          docker run -d --name regreport-oracle --shm-size=1g \
+            -p 1521:1521 \
+            -e ORACLE_PASSWORD="$DB_PASSWORD" \
+            -e APP_USER=REGREPORT \
+            -e APP_USER_PASSWORD="$DB_PASSWORD" \
+            gvenzl/oracle-free:23-slim-faststart
+          ready=false
+          for attempt in $(seq 1 90); do
+            if docker exec regreport-oracle healthcheck.sh >/dev/null 2>&1; then
+              ready=true
+              echo "Oracle Free is healthy."
+              break
+            fi
+            sleep 10
+          done
+          if [ "$ready" != true ]; then
+            docker logs --tail 150 regreport-oracle
+            echo "Oracle Free did not become healthy in 15 minutes." >&2
+            exit 1
+          fi
+
+      - name: Start the real transaction service
+        shell: bash
+        run: |
+          set -euo pipefail
+          nohup env \
+            DB_HOST=127.0.0.1 \
+            DB_PORT=1521 \
+            DB_SERVICE=FREEPDB1 \
+            DB_USERNAME=REGREPORT \
+            DB_PASSWORD="$DB_PASSWORD" \
+            JWT_SECRET_BASE64="$JWT_SECRET_BASE64" \
+            JWT_EXPIRATION_SECONDS=900 \
+            REGREPORT_ADMIN_USERNAME=perf_admin \
+            REGREPORT_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+            java -jar target/txn-service-0.1.0-SNAPSHOT.jar > txn-service.log 2>&1 &
+          echo "$!" > txn-service.pid
+
+          ready=false
+          for attempt in $(seq 1 90); do
+            status="$(curl -sS -o /tmp/regreport-login.json -w '%{http_code}' \
+              -H 'Content-Type: application/json' \
+              -d "{\"username\":\"perf_admin\",\"password\":\"$ADMIN_PASSWORD\"}" \
+              http://127.0.0.1:8080/api/auth/login || true)"
+            if [ "$status" = "200" ]; then
+              ready=true
+              echo "RegReport login endpoint is ready and the temporary ADMIN account authenticated."
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" != true ]; then
+            tail -n 160 txn-service.log
+            echo "RegReport transaction service did not become ready." >&2
+            exit 1
+          fi
+
+      - name: Seed synthetic transactions through the API
+        shell: bash
+        run: |
+          set -euo pipefail
+          login_json="$(curl -fsS -H 'Content-Type: application/json' \
+            -d "{\"username\":\"perf_admin\",\"password\":\"$ADMIN_PASSWORD\"}" \
+            http://127.0.0.1:8080/api/auth/login)"
+          token="$(printf '%s' "$login_json" | jq -r '.accessToken // empty')"
+          if [ -z "$token" ]; then
+            echo "Login response did not contain accessToken." >&2
+            exit 1
+          fi
+          for i in $(seq 1 200); do
+            timestamp="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            payload="$(jq -n --arg ref "PERF-SEED-$i" --arg ts "$timestamp" '{
+              transactionReference: $ref,
+              accountReference: "PERF-SYNTHETIC-ACCOUNT",
+              amount: 12.34,
+              currency: "INR",
+              transactionType: "CREDIT",
+              transactionTimestamp: $ts,
+              description: "Synthetic k6 benchmark seed record"
+            }')"
+            curl -fsS -o /dev/null -X POST \
+              -H "Authorization: Bearer $token" \
+              -H 'Content-Type: application/json' \
+              -d "$payload" http://127.0.0.1:8080/api/transactions
+          done
+          echo "Seeded 200 synthetic transactions. Load traffic will use GET search only."
+
+      - name: Run baseline and five-VU search profiles
+        id: k6
+        shell: bash
+        run: |
+          set -u
+          mkdir -p performance-results
+          chmod 777 performance-results
+          set +e
+          docker run --rm --network host \
+            -e BASE_URL=http://127.0.0.1:8080 \
+            -e PERF_USERNAME=perf_admin \
+            -e PERF_PASSWORD="$ADMIN_PASSWORD" \
+            -e VUS=1 -e DURATION=20s -e THINK_TIME_SECONDS=0.2 \
+            -e P95_LIMIT_MS=5000 -e P99_LIMIT_MS=10000 \
+            -v "$GITHUB_WORKSPACE/performance:/scripts:ro" \
+            -v "$GITHUB_WORKSPACE/performance-results:/results" \
+            grafana/k6:0.54.0 run --summary-export=/results/baseline-summary.json \
+            /scripts/k6/transactions.js
+          baseline_exit=$?
+
+          docker run --rm --network host \
+            -e BASE_URL=http://127.0.0.1:8080 \
+            -e PERF_USERNAME=perf_admin \
+            -e PERF_PASSWORD="$ADMIN_PASSWORD" \
+            -e VUS=5 -e DURATION=30s -e THINK_TIME_SECONDS=0.2 \
+            -e P95_LIMIT_MS=5000 -e P99_LIMIT_MS=10000 \
+            -v "$GITHUB_WORKSPACE/performance:/scripts:ro" \
+            -v "$GITHUB_WORKSPACE/performance-results:/results" \
+            grafana/k6:0.54.0 run --summary-export=/results/five-vu-summary.json \
+            /scripts/k6/transactions.js
+          five_vu_exit=$?
+          printf 'baseline=%s\nfive_vu=%s\n' "$baseline_exit" "$five_vu_exit" > performance-results/exit-codes.txt
+          echo "K6 profiles finished. Exit codes: baseline=$baseline_exit, five_vu=$five_vu_exit"
+          exit 0
+
+      - name: Generate benchmark report
+        if: always()
+        run: |
+          python3 performance/scripts/summarize.py \
+            --results-dir performance-results \
+            --commit "$GITHUB_SHA" \
+            --database "Oracle Free 23-slim-faststart (ephemeral)" \
+            --seeded-records 200 \
+            --k6-version "0.54.0" \
+            --runner "GitHub-hosted ubuntu-latest"
+
+      - name: Upload raw measurements and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regreport-k6-live-benchmark
+          path: performance-results/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Enforce benchmark functional and latency guardrails
+        if: always() && steps.k6.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -qE 'baseline=[1-9]|five_vu=[1-9]' performance-results/exit-codes.txt; then
+            echo "At least one k6 profile failed a functional check or configured threshold." >&2
+            exit 1
+          fi
+          echo "Both k6 profiles passed their functional checks and configured guardrails."
+
+      - name: Stop disposable services
+        if: always()
+        shell: bash
+        run: |
+          if [ -f txn-service.pid ]; then kill "$(cat txn-service.pid)" 2>/dev/null || true; fi
+          docker rm -f regreport-oracle 2>/dev/null || true
