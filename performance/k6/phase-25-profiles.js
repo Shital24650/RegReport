@@ -102,6 +102,6 @@ export function search(data) {
       r.status === 200 && Array.isArray(r.json('content')),
   });
   if (!ok) failedChecks.add(1);
-  searchLatency.add(response.timings.duration, { profile });
+  searchLatency.add(response.timings.duration);
   sleep(thinkTime);
 }
