@@ -209,6 +209,7 @@ jobs:
             --seeded-records 200 \
             --k6-version "0.54.0" \
             --runner "GitHub-hosted ubuntu-latest"
+          python3 performance/scripts/summarize_phase25.py
 
       - name: Upload raw measurements and report
         if: always()
