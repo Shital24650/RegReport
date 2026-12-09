@@ -176,6 +176,29 @@ jobs:
           echo "K6 profiles finished. Exit codes: baseline=$baseline_exit, five_vu=$five_vu_exit"
           exit 0
 
+      - name: Run Phase 25 smoke, ramp, and steady profiles
+        id: advanced_k6
+        shell: bash
+        run: |
+          set -u
+          set +e
+          for profile in smoke ramp steady; do
+            docker run --rm --network host \
+              -e BASE_URL=http://127.0.0.1:8080 \
+              -e PERF_USERNAME=perf_admin \
+              -e PERF_PASSWORD="$ADMIN_PASSWORD" \
+              -e PROFILE="$profile" -e THINK_TIME_SECONDS=0.2 \
+              -v "$GITHUB_WORKSPACE/performance:/scripts:ro" \
+              -v "$GITHUB_WORKSPACE/performance-results:/results" \
+              grafana/k6:0.54.0 run \
+              --summary-export="/results/phase25-$profile-summary.json" \
+              /scripts/k6/phase-25-profiles.js
+            profile_exit=$?
+            printf '%s=%s\\n' "$profile" "$profile_exit" >> performance-results/phase25-exit-codes.txt
+          done
+          cat performance-results/phase25-exit-codes.txt
+          exit 0
+
       - name: Generate benchmark report
         if: always()
         run: |
@@ -201,11 +224,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -qE 'baseline=[1-9]|five_vu=[1-9]' performance-results/exit-codes.txt; then
+          if grep -qE 'baseline=[1-9]|five_vu=[1-9]' performance-results/exit-codes.txt || grep -qE '=(\\[1-9]|[1-9])' performance-results/phase25-exit-codes.txt; then
             echo "At least one k6 profile failed a functional check or configured threshold." >&2
             exit 1
           fi
-          echo "Both k6 profiles passed their functional checks and configured guardrails."
+          echo "All baseline and Phase 25 profiles passed their functional checks and configured guardrails."
 
       - name: Stop disposable services
         if: always()
