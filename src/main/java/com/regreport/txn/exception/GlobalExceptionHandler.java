@@ -7,6 +7,7 @@ import org.springframework.http.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import java.time.Instant;
@@ -28,6 +29,12 @@ public class GlobalExceptionHandler {
         Map<String, String> fields = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(e -> e.getField(), e -> e.getDefaultMessage(), (first, second) -> first));
         return response(HttpStatus.BAD_REQUEST, "Request validation failed", request, fields);
+    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> invalidParameter(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        String parameter = ex.getName();
+        String message = "Invalid value for parameter '" + parameter + "'";
+        return response(HttpStatus.BAD_REQUEST, message, request, Map.of(parameter, message));
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> malformed(HttpMessageNotReadableException ex, HttpServletRequest request) {
