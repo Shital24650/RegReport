@@ -176,4 +176,24 @@ class BankingTransactionQaTest {
                 () -> service.delete(404L));
         verify(repository, never()).delete(any(BankTransaction.class));
     }
+
+    @Test
+    void updatesTransactionAmountTypeAndStatus() {
+        BankTransaction existing = new BankTransaction("TX-UPDATE", "ACC-1",
+                new BigDecimal("10.0000"), "INR", TransactionType.DEBIT, TIMESTAMP, "before");
+        UpdateTransactionRequest update = new UpdateTransactionRequest("ACC-1",
+                new BigDecimal("75.2500"), "INR", TransactionType.CREDIT, TIMESTAMP,
+                "corrected transaction", TransactionStatus.ACCEPTED);
+        when(repository.findById(11L)).thenReturn(Optional.of(existing));
+        when(repository.save(any(BankTransaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TransactionResponse response = service.update(11L, update);
+
+        assertEquals(new BigDecimal("75.2500"), response.amount());
+        assertEquals(TransactionType.CREDIT, response.transactionType());
+        assertEquals(TransactionStatus.ACCEPTED, response.status());
+        assertEquals("corrected transaction", response.description());
+        verify(repository).save(existing);
+    }
+
 }
