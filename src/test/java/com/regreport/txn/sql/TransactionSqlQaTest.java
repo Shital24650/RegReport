@@ -14,7 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@JdbcTest
+@JdbcTest(properties = "spring.flyway.enabled=false")
 @Sql("/sql/transaction-sql-schema.sql")
 class TransactionSqlQaTest {
     @Autowired
